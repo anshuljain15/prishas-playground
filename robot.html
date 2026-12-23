@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Robot Steps 🤖 · Prisha's Playground</title>
+<meta name="description" content="Tap arrows to make a program, press GO and watch the robot follow your steps — a first coding game for toddlers from Prisha's Playground.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎪</text></svg>">
+<script>
+(function () { 'use strict';
+  let t = localStorage.getItem('lp_theme');
+  if (!t && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+})();
+</script>
+<link rel="stylesheet" href="shared.css">
+<style>
+  html { --h: 190; --h2: 190; --cell: clamp(56px, min(12vw, 12vh), 104px); }
+
+  #wrap {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(12px, 3vh, 28px);
+    padding: var(--bar-h) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #prompt { font-size: clamp(20px, 3.4vw, 34px); }
+
+  #play {
+    display: flex; align-items: center; justify-content: center;
+    gap: clamp(18px, 4vw, 56px);
+  }
+
+  #board {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, var(--cell));
+    gap: 8px;
+    padding: 12px;
+    border-radius: 28px;
+    background: var(--card);
+    box-shadow: 0 8px 0 var(--edge);
+  }
+
+  .cell {
+    width: var(--cell); height: var(--cell);
+    border-radius: 16px;
+    background: #FFF1C2;
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--cell) * 0.62);
+    line-height: 1;
+  }
+  html[data-theme="dark"] .cell { background: #3D3470; }
+  .cell.hint { background: #C9F2E2; box-shadow: inset 0 0 0 4px #8FD9BD; }
+  html[data-theme="dark"] .cell.hint { background: #1F5C4A; }
+  .cell.goal span { animation: glow 1.4s ease-in-out infinite; display: inline-block; }
+  @keyframes glow { 50% { transform: scale(1.15); } }
+
+  #robo {
+    position: absolute; left: 0; top: 0;
+    width: var(--cell); height: var(--cell);
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--cell) * 0.72);
+    line-height: 1;
+    transition: transform .45s ease;
+    pointer-events: none;
+    z-index: 2;
+  }
+  #robo.bonk span { animation: bonk .5s ease; }
+  #robo.happy span { animation: happy .6s ease 2; }
+  #robo span { display: inline-block; }
+  @keyframes bonk { 25% { transform: translateX(-12%) rotate(-12deg); } 75% { transform: translateX(12%) rotate(12deg); } }
+  @keyframes happy { 50% { transform: translateY(-30%) rotate(10deg); } }
+
+  #panel { display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2.4vh, 22px); }
+
+  #program {
+    display: grid;
+    grid-template-columns: repeat(4, clamp(46px, 6vmin, 62px));
+    gap: 8px;
+    padding: 12px;
+    border-radius: 22px;
+    background: var(--card);
+    box-shadow: 0 6px 0 var(--edge);
+    position: relative;
+  }
+  #program::before {
+    content: 'Robo’s program';
+    position: absolute; left: 16px; top: -14px;
+    font-family: var(--font-display); font-size: 16px;
+    background: var(--yellow); color: #2B2350;
+    padding: 2px 12px; border-radius: 999px;
+  }
+  .slot {
+    width: clamp(46px, 6vmin, 62px); aspect-ratio: 1;
+    border-radius: 14px;
+    border: 3px dashed var(--edge);
+    display: flex; align-items: center; justify-content: center;
+    padding: 0; background: none;
+  }
+  .slot.filled { border: none; cursor: pointer; color: #FFFFFF; box-shadow: 0 4px 0 rgba(43,35,80,.25); }
+  .slot.now { outline: 4px solid var(--yellow); outline-offset: 3px; transform: scale(1.1); }
+
+  .arrow svg { width: 60%; height: 60%; }
+  .d-up    { background: #4DA3FF; } .d-up svg    { transform: rotate(-90deg); }
+  .d-right { background: #FF9F43; }
+  .d-down  { background: #3DD6A3; } .d-down svg  { transform: rotate(90deg); }
+  .d-left  { background: #9B6BFF; } .d-left svg  { transform: rotate(180deg); }
+
+  #pad {
+    display: grid;
+    grid-template-columns: repeat(3, clamp(60px, 9vmin, 84px));
+    grid-template-rows: repeat(2, clamp(60px, 9vmin, 84px));
+    gap: 10px;
+  }
+  #pad button {
+    border: none; border-radius: 22px; cursor: pointer; color: #FFFFFF;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+  }
+  #pad .d-up    { box-shadow: 0 6px 0 #2B7FDB; grid-column: 2; grid-row: 1; }
+  #pad .d-left  { box-shadow: 0 6px 0 #7547DB; grid-column: 1; grid-row: 2; }
+  #pad .d-down  { box-shadow: 0 6px 0 #1FAE80; grid-column: 2; grid-row: 2; }
+  #pad .d-right { box-shadow: 0 6px 0 #DB7A1C; grid-column: 3; grid-row: 2; }
+  #pad button:active { transform: translateY(5px); box-shadow: none; }
+
+  #actions { display: flex; gap: 14px; align-items: center; }
+  #goBtn {
+    height: clamp(64px, 9vmin, 80px);
+    padding: 0 36px 0 26px;
+    background: var(--mint); box-shadow: 0 7px 0 var(--mint-edge);
+    color: #2B2350; font-size: clamp(26px, 4vmin, 36px);
+  }
+  #clearBtn { width: clamp(56px, 8vmin, 66px); height: clamp(56px, 8vmin, 66px); }
+  #wrap.running #pad, #wrap.running #actions { opacity: .45; pointer-events: none; }
+
+  @media (max-aspect-ratio: 1/1) {
+    #play { flex-direction: column; gap: 18px; }
+    html { --cell: clamp(52px, min(19vw, 9vh), 96px); }
+    #program { grid-template-columns: repeat(8, clamp(32px, 9.4vw, 52px)); gap: 6px; padding: 10px; }
+    .slot { width: clamp(32px, 9.4vw, 52px); border-radius: 10px; }
+    #panel { gap: 14px; }
+    #pad { grid-template-columns: repeat(3, clamp(54px, 15vw, 76px)); grid-template-rows: repeat(2, clamp(54px, 15vw, 76px)); }
+    #panel .controls { display: flex; align-items: center; gap: 18px; }
+    #actions { flex-direction: column; }
+  }
+  @media (min-aspect-ratio: 1/1) {
+    #panel .controls { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #robo { transition: none; }
+    #robo span, .cell.goal span { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+
+<div id="wrap">
+  <button class="q-prompt chunky" id="prompt" type="button" aria-label="Hear it again">
+    <span class="q-say" id="sayIcon"></span><span id="promptText">Help Robo get the battery!</span>
+  </button>
+  <div id="play">
+    <div id="board" aria-label="Robot grid"><div id="robo" aria-hidden="true"><span>🤖</span></div></div>
+    <div id="panel">
+      <div id="program" aria-label="Program steps"></div>
+      <div class="controls">
+        <div id="pad" aria-label="Arrow buttons"></div>
+        <div id="actions">
+          <button id="goBtn" class="chunky" type="button">
+            <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M8.5 5.5v13l10-6.5z" fill="#2B2350"/></svg>
+            <span>GO</span>
+          </button>
+          <button id="clearBtn" class="chunky round" type="button" aria-label="Clear all steps">
+            <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const SIZE = 4;
+  const MAX_STEPS = 8;
+  const STEP_MS = 650;
+  const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>';
+  const DIRS = {
+    up:    { dx: 0, dy: -1, word: 'Up' },
+    down:  { dx: 0, dy: 1, word: 'Down' },
+    left:  { dx: -1, dy: 0, word: 'Left' },
+    right: { dx: 1, dy: 0, word: 'Right' }
+  };
+  const GOALS = ['🔋', '⭐', '🍪', '🎁'];
+
+  // [start, goal, rocks] as [col,row]; easiest first, then random levels
+  const LEVELS = [
+    [[0, 1], [1, 1], []],
+    [[0, 1], [2, 1], []],
+    [[1, 0], [1, 2], []],
+    [[0, 0], [1, 1], []],
+    [[3, 2], [1, 2], []],
+    [[2, 3], [2, 1], []],
+    [[0, 0], [2, 0], [[1, 0]]],
+    [[0, 3], [3, 1], [[1, 3], [2, 2]]]
+  ];
+
+  LP.initPage({ milestone: 3 });
+
+  const wrap = document.getElementById('wrap');
+  const board = document.getElementById('board');
+  const robo = document.getElementById('robo');
+  const programEl = document.getElementById('program');
+  const pad = document.getElementById('pad');
+  const promptText = document.getElementById('promptText');
+  document.getElementById('sayIcon').innerHTML = LP.icons.soundOn;
+
+  let level = 0;
+  let start, goal, rocks, goalEmoji;
+  let pos;
+  let program = [];
+  let running = false;
+  let fails = 0;
+  let lastSay = '';
+  const cells = [];
+
+  function say(t, force) { lastSay = t; LP.speak(t, force); }
+  const key = function (c, r) { return c + ',' + r; };
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      board.appendChild(d);
+      cells.push(d);
+    }
+  }
+  const cellAt = function (c, r) { return cells[r * SIZE + c]; };
+
+  function blocked(c, r) {
+    return c < 0 || r < 0 || c >= SIZE || r >= SIZE || rocks.has(key(c, r));
+  }
+
+  // shortest path for hints and for checking random levels
+  function bfs(from, to) {
+    const prev = new Map([[key(from[0], from[1]), null]]);
+    const q = [from];
+    while (q.length) {
+      const [c, r] = q.shift();
+      if (c === to[0] && r === to[1]) {
+        const path = [];
+        let k = key(c, r);
+        while (k) { path.unshift(k); k = prev.get(k); }
+        return path;
+      }
+      Object.values(DIRS).forEach(function (d) {
+        const nc = c + d.dx, nr = r + d.dy;
+        if (!blocked(nc, nr) && !prev.has(key(nc, nr))) { prev.set(key(nc, nr), key(c, r)); q.push([nc, nr]); }
+      });
+    }
+    return null;
+  }
+
+  function randomLevel() {
+    for (;;) {
+      const rnd = function () { return [Math.floor(Math.random() * SIZE), Math.floor(Math.random() * SIZE)]; };
+      const s = rnd(), g = rnd();
+      rocks = new Set();
+      const nRocks = 1 + Math.floor(Math.random() * 2);
+      while (rocks.size < nRocks) {
+        const k = rnd();
+        if (key(k[0], k[1]) !== key(s[0], s[1]) && key(k[0], k[1]) !== key(g[0], g[1])) rocks.add(key(k[0], k[1]));
+      }
+      const path = bfs(s, g);
+      if (path && path.length - 1 >= 3 && path.length - 1 <= 5) return [s, g, Array.from(rocks).map(function (k) { return k.split(',').map(Number); })];
+    }
+  }
+
+  function placeRobo(c, r) {
+    const cell = cellAt(c, r);
+    robo.style.transform = 'translate(' + cell.offsetLeft + 'px,' + cell.offsetTop + 'px)';
+  }
+
+  function loadLevel(first) {
+    const def = level < LEVELS.length ? LEVELS[level] : randomLevel();
+    start = def[0]; goal = def[1];
+    rocks = new Set(def[2].map(function (k) { return key(k[0], k[1]); }));
+    goalEmoji = GOALS[level % GOALS.length];
+    cells.forEach(function (d) { d.className = 'cell'; d.textContent = ''; });
+    rocks.forEach(function (k) { const [c, r] = k.split(',').map(Number); cellAt(c, r).textContent = '🪨'; });
+    const g = cellAt(goal[0], goal[1]);
+    g.classList.add('goal');
+    const gs = document.createElement('span');
+    gs.textContent = goalEmoji;
+    g.appendChild(gs);
+    pos = start.slice();
+    robo.style.transition = 'none';
+    placeRobo(pos[0], pos[1]);
+    void robo.offsetWidth;
+    robo.style.transition = '';
+    program = [];
+    fails = 0;
+    renderProgram();
+    const n = bfs(start, goal).length - 1;
+    promptText.textContent = 'Help Robo get the ' + (goalEmoji === '🔋' ? 'battery' : 'prize') + '! (' + n + ' step' + (n > 1 ? 's' : '') + ')';
+    const intro = level === 0
+      ? 'Robo the robot needs your help! Tap the arrows to give Robo steps, then press GO!'
+      : 'Tap the arrows, then press GO!';
+    if (first) { lastSay = intro; LP.speak(intro); } else say(intro, true);
+  }
+
+  function renderProgram(nowIdx) {
+    programEl.textContent = '';
+    for (let i = 0; i < MAX_STEPS; i++) {
+      const s = document.createElement('button');
+      s.type = 'button';
+      s.className = 'slot';
+      if (program[i]) {
+        s.classList.add('filled', 'arrow', 'd-' + program[i]);
+        s.innerHTML = ARROW;
+        s.setAttribute('aria-label', 'Remove step ' + (i + 1) + ': ' + DIRS[program[i]].word);
+        if (i === nowIdx) s.classList.add('now');
+        s.addEventListener('click', function () { if (running) return; program.splice(i, 1); renderProgram(); });
+      } else {
+        s.tabIndex = -1;
+        s.setAttribute('aria-hidden', 'true');
+      }
+      programEl.appendChild(s);
+    }
+  }
+
+  function addStep(dir) {
+    if (running) return;
+    if (program.length >= MAX_STEPS) { say('Robo\'s program is full! Press GO!', true); return; }
+    program.push(dir);
+    renderProgram();
+    say(DIRS[dir].word + '!', true);
+  }
+
+  function showHint() {
+    const path = bfs(start, goal);
+    path.slice(1, -1).forEach(function (k) { const [c, r] = k.split(',').map(Number); cellAt(c, r).classList.add('hint'); });
+  }
+
+  function failed(msg) {
+    fails++;
+    say(msg, true);
+    setTimeout(function () {
+      pos = start.slice();
+      placeRobo(pos[0], pos[1]);
+      renderProgram();
+      running = false;
+      wrap.classList.remove('running');
+      if (fails >= 2) {
+        showHint();
+        say('Follow the green path!', true);
+      }
+    }, 1500);
+  }
+
+  function run() {
+    if (running) return;
+    if (!program.length) { say('Tap the arrows to give Robo some steps first!', true); return; }
+    running = true;
+    wrap.classList.add('running');
+    let i = 0;
+    (function step() {
+      if (i >= program.length) {
+        failed(program.length < bfs(start, goal).length - 1
+          ? 'Almost! Robo needs more steps.'
+          : 'Oops! Robo went the wrong way. Let\'s fix the steps!');
+        return;
+      }
+      renderProgram(i);
+      const d = DIRS[program[i]];
+      const nc = pos[0] + d.dx, nr = pos[1] + d.dy;
+      if (blocked(nc, nr)) {
+        robo.classList.remove('bonk');
+        void robo.offsetWidth;
+        robo.classList.add('bonk');
+        failed('Bonk! Robo can\'t go there. Let\'s fix the steps!');
+        return;
+      }
+      pos = [nc, nr];
+      placeRobo(nc, nr);
+      i++;
+      if (nc === goal[0] && nr === goal[1]) {
+        setTimeout(win, STEP_MS);
+        return;
+      }
+      setTimeout(step, STEP_MS);
+    })();
+  }
+
+  function win() {
+    robo.classList.add('happy');
+    const r = robo.getBoundingClientRect();
+    LP.burstAt(r.left + r.width / 2, r.top, [goalEmoji, '🎉', '⭐', '✨']);
+    say(level % 3 === 0
+      ? 'You did it! Your steps are called a program. Computers follow programs, one step at a time!'
+      : 'Yay! Robo got it! Great program!', true);
+    LP.bumpCounter();
+    setTimeout(function () {
+      robo.classList.remove('happy');
+      running = false;
+      wrap.classList.remove('running');
+      level++;
+      loadLevel(false);
+    }, 3200);
+  }
+
+  ['up', 'left', 'down', 'right'].forEach(function (dir) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'arrow d-' + dir;
+    b.innerHTML = ARROW;
+    b.setAttribute('aria-label', DIRS[dir].word);
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); addStep(dir); });
+    pad.appendChild(b);
+  });
+
+  document.getElementById('goBtn').addEventListener('click', run);
+  document.getElementById('clearBtn').addEventListener('click', function () {
+    if (running) return;
+    program = [];
+    renderProgram();
+    say('All clear!', true);
+  });
+  document.getElementById('prompt').addEventListener('click', function () { if (lastSay) LP.speak(lastSay, true); });
+
+  document.addEventListener('keydown', function (e) {
+    const k = LP.guardKey(e);
+    if (k === null) return;
+    const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+    if (map[k]) addStep(map[k]);
+    else if (k === 'Enter' || k === ' ') run();
+    else if (k === 'Backspace' && !running) { program.pop(); renderProgram(); }
+  });
+
+  addEventListener('resize', function () { placeRobo(pos[0], pos[1]); });
+
+  loadLevel(true);
+})();
+</script>
+</body>
+</html>

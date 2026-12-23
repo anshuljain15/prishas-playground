@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Action Words 🏃 · Prisha's Playground</title>
+<meta name="description" content="Running, clapping, swimming, sleeping — learn action words, then do them! A free toddler game from Prisha's Playground.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎪</text></svg>">
+<script>
+(function () { 'use strict';
+  let t = localStorage.getItem('lp_theme');
+  if (!t && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+})();
+</script>
+<link rel="stylesheet" href="shared.css">
+<style>
+  html { --h: 150; --h2: 150; }
+
+  .act-run   { animation: run 0.9s ease-in-out infinite; }
+  .act-swim  { animation: swim 1.6s ease-in-out infinite; }
+  .act-sleep { animation: sleep 2.6s ease-in-out infinite; }
+  .act-clap  { animation: clap 0.6s ease-in-out infinite; }
+  .act-wave  { animation: wave 0.9s ease-in-out infinite; transform-origin: 70% 90%; }
+  .act-dance { animation: dance 0.8s ease-in-out infinite; }
+  .act-climb { animation: climb 1.4s ease-in-out infinite; }
+  .act-ride  { animation: ride 1.2s ease-in-out infinite; }
+  .act-jump  { animation: jump 0.8s cubic-bezier(.3,0,.7,1) infinite; }
+  .act-eat   { animation: eat 0.7s ease-in-out infinite; }
+  .act-brush { animation: brush 0.35s ease-in-out infinite; }
+  .act-throw { animation: throwIt 1s ease-in-out infinite; transform-origin: 50% 90%; }
+
+  @keyframes run   { 0%,100% { transform: translateX(-14%); } 50% { transform: translateX(14%) translateY(-4%); } }
+  @keyframes swim  { 0%,100% { transform: translate(-10%, 4%) rotate(-6deg); } 50% { transform: translate(10%, -4%) rotate(6deg); } }
+  @keyframes sleep { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  @keyframes clap  { 0%,100% { transform: scale(1); } 50% { transform: scale(0.82); } }
+  @keyframes wave  { 0%,100% { transform: rotate(-16deg); } 50% { transform: rotate(16deg); } }
+  @keyframes dance { 0%,100% { transform: rotate(-12deg) translateX(-6%); } 50% { transform: rotate(12deg) translateX(6%); } }
+  @keyframes climb { 0% { transform: translateY(16%); } 100% { transform: translateY(-16%); } }
+  @keyframes ride  { 0%,100% { transform: translateX(-16%); } 50% { transform: translateX(16%); } }
+  @keyframes jump  { 0%,100% { transform: translateY(8%) scaleY(0.9); } 50% { transform: translateY(-22%) scaleY(1.05); } }
+  @keyframes eat   { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12, 0.92); } }
+  @keyframes brush { 0%,100% { transform: translateX(-6%); } 50% { transform: translateX(6%); } }
+  @keyframes throwIt { 0%,100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .q-card .em { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // [emoji, -ing word, do-it word, animation]
+  const ACTIONS = [
+    ['🏃', 'running', 'run', 'act-run'],
+    ['🏊', 'swimming', 'swim', 'act-swim'],
+    ['😴', 'sleeping', 'sleep', 'act-sleep'],
+    ['👏', 'clapping', 'clap', 'act-clap'],
+    ['👋', 'waving', 'wave', 'act-wave'],
+    ['💃', 'dancing', 'dance', 'act-dance'],
+    ['🧗', 'climbing', 'climb', 'act-climb'],
+    ['🚴', 'riding a bike', 'pretend to ride a bike', 'act-ride'],
+    ['🦘', 'jumping', 'jump', 'act-jump'],
+    ['😋', 'eating', 'pretend to eat', 'act-eat'],
+    ['🪥', 'brushing teeth', 'pretend to brush your teeth', 'act-brush'],
+    ['🤾', 'throwing a ball', 'pretend to throw a ball', 'act-throw']
+  ];
+
+  LP.initPage({ milestone: 5 });
+
+  let last = null;
+  LP.quiz({
+    next: function (n) {
+      let target;
+      do { target = LP.pick(ACTIONS); } while (target === last);
+      last = target;
+      const count = n >= 6 ? 4 : 3;
+      const others = LP.shuffled(ACTIONS.filter(function (a) { return a !== target; })).slice(0, count - 1);
+      const opts = LP.shuffled([target].concat(others)).map(function (a) {
+        return { emoji: a[0], cls: a[3], label: a[1], correct: a === target };
+      });
+      return {
+        text: 'Who is ' + target[1].toUpperCase() + '?',
+        say: 'Who is ' + target[1] + '?',
+        options: opts,
+        yes: 'Yes! ' + target[1] + '! Now you ' + target[2] + ' too!',
+        delay: 4200,
+        no: function (o) { return 'That one is ' + o.label + '. Who is ' + target[1] + '?'; }
+      };
+    }
+  });
+})();
+</script>
+</body>
+</html>

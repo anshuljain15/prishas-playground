@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Teach the Robot 🧠 · Prisha's Playground</title>
+<meta name="description" content="Show Robo some examples, then watch it guess — a first taste of how AI learns, for toddlers. From Prisha's Playground.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎪</text></svg>">
+<script>
+(function () { 'use strict';
+  let t = localStorage.getItem('lp_theme');
+  if (!t && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+})();
+</script>
+<link rel="stylesheet" href="shared.css">
+<style>
+  html { --h: 280; --h2: 280; }
+
+  #wrap {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(12px, 3vh, 30px);
+    padding: var(--bar-h) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #top { display: flex; align-items: center; gap: clamp(10px, 2vw, 22px); max-width: min(980px, 96vw); }
+  #roboFace { width: clamp(90px, 15vmin, 160px); height: auto; flex: none; }
+  #roboFace .bulb { transition: fill .2s; }
+  #roboFace.thinking .bulb { animation: blink .5s steps(2) infinite; }
+  #roboFace.thinking .pupils { transform: translateY(-5px); }
+  #roboFace.happy { animation: roboHop .5s ease 2; }
+  #roboFace.oops { animation: roboShake .5s ease; }
+  #roboFace .pupils { transition: transform .3s; }
+  @keyframes blink { 50% { fill: #FFF6D6; } }
+  @keyframes roboHop { 50% { transform: translateY(-12%); } }
+  @keyframes roboShake { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+
+  #bubble {
+    position: relative;
+    background: var(--card);
+    border-radius: 28px;
+    box-shadow: 0 6px 0 var(--edge);
+    padding: clamp(12px, 2vh, 20px) clamp(16px, 2.4vw, 28px);
+    font-family: var(--font-display);
+    font-size: clamp(20px, 3.2vw, 34px);
+    line-height: 1.15;
+    cursor: pointer;
+    border: none;
+    color: var(--ink);
+    text-align: left;
+  }
+  #bubble::before {
+    content: ''; position: absolute; left: -10px; top: 50%;
+    width: 24px; height: 24px; margin-top: -12px;
+    background: var(--card); transform: rotate(45deg); border-radius: 5px;
+  }
+  #bubble span { position: relative; }
+
+  #item {
+    width: clamp(120px, 24vmin, 220px); aspect-ratio: 1;
+    border-radius: 36px;
+    background: var(--card);
+    box-shadow: 0 8px 0 var(--edge);
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(70px, 15vmin, 140px);
+    line-height: 1;
+  }
+  #item.pop { animation: itemPop .35s cubic-bezier(.3,1.7,.6,1); }
+  @keyframes itemPop { from { transform: scale(.6); } to { transform: scale(1); } }
+
+  #baskets { display: flex; gap: clamp(16px, 5vw, 60px); }
+  .basket {
+    width: clamp(130px, 24vmin, 230px);
+    height: clamp(96px, 16vmin, 150px);
+    border: none; border-radius: 30px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-family: var(--font-display);
+    font-size: clamp(20px, 3vmin, 30px);
+    color: #2B2350;
+    cursor: pointer;
+    transition: transform .15s;
+    touch-action: manipulation;
+  }
+  .basket .ic { font-size: 1.7em; line-height: 1; }
+  .basket.a { background: var(--pink); box-shadow: 0 7px 0 var(--pink-edge); }
+  .basket.b { background: var(--blue); box-shadow: 0 7px 0 var(--blue-edge); }
+  .basket:active { transform: translateY(5px); }
+  .basket.guess { outline: 6px solid var(--yellow); outline-offset: 5px; transform: scale(1.06); }
+  #baskets.locked .basket { pointer-events: none; }
+
+  #thumbs { display: flex; gap: 22px; }
+  #thumbs button {
+    width: clamp(86px, 14vmin, 120px); height: clamp(86px, 14vmin, 120px);
+    font-size: clamp(44px, 7vmin, 64px);
+    padding: 0;
+  }
+
+  #memory {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+    min-height: 52px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--card);
+    box-shadow: 0 5px 0 var(--edge);
+    max-width: 96vw;
+  }
+  #memory .lbl { font-weight: 800; font-size: 16px; margin-right: 4px; }
+  #memory .chip {
+    width: 40px; height: 40px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    animation: itemPop .3s ease;
+  }
+  #memory .chip.a { background: #FFD0DB; }
+  #memory .chip.b { background: #CFE6FF; }
+  html[data-theme="dark"] #memory .chip.a { background: #6B2A3D; }
+  html[data-theme="dark"] #memory .chip.b { background: #1F4670; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #roboFace, #roboFace .bulb, #item, #memory .chip { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+
+<div id="wrap">
+  <div id="top">
+    <svg id="roboFace" viewBox="0 0 160 160" aria-hidden="true">
+      <path d="M80 30 V14" stroke="#2B2350" stroke-width="6" stroke-linecap="round"/>
+      <circle class="bulb" cx="80" cy="12" r="10" fill="#FFD23F"/>
+      <rect x="14" y="64" width="16" height="40" rx="8" fill="#2B7FDB"/>
+      <rect x="130" y="64" width="16" height="40" rx="8" fill="#2B7FDB"/>
+      <rect x="24" y="34" width="112" height="104" rx="30" fill="#2B7FDB"/>
+      <rect x="24" y="28" width="112" height="102" rx="30" fill="#4DA3FF"/>
+      <rect x="40" y="46" width="80" height="62" rx="20" fill="#2B2350"/>
+      <ellipse cx="62" cy="72" rx="11" ry="13" fill="#FFFFFF"/>
+      <ellipse cx="98" cy="72" rx="11" ry="13" fill="#FFFFFF"/>
+      <g class="pupils"><circle cx="64" cy="75" r="6" fill="#2B2350"/><circle cx="100" cy="75" r="6" fill="#2B2350"/></g>
+      <path d="M66 94 Q80 104 94 94" stroke="#3DD6A3" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <circle cx="48" cy="118" r="5" fill="#FFD23F"/><circle cx="64" cy="118" r="5" fill="#FF6B8B"/><circle cx="80" cy="118" r="5" fill="#3DD6A3"/>
+    </svg>
+    <button id="bubble" type="button" aria-label="Hear Robo again" aria-live="polite"><span id="bubbleText"></span></button>
+  </div>
+
+  <div id="item" role="img"></div>
+
+  <div id="baskets">
+    <button class="basket a" id="basketA" type="button"><span class="ic" id="icA"></span><span id="nameA"></span></button>
+    <button class="basket b" id="basketB" type="button"><span class="ic" id="icB"></span><span id="nameB"></span></button>
+  </div>
+
+  <div id="thumbs" class="hidden">
+    <button class="chunky round" id="yesBtn" type="button" aria-label="Yes, Robo is right">👍</button>
+    <button class="chunky round" id="noBtn" type="button" aria-label="No, Robo is wrong">👎</button>
+  </div>
+
+  <div id="memory" aria-label="What Robo has learned"><span class="lbl">🧠 Robo learned:</span></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // each item: [emoji, name, features]; Robo only ever sees the features
+  const LESSONS = [
+    {
+      a: ['🐾', 'Animal', 'an animal'], b: ['🍽️', 'Food', 'food'],
+      A: [['🐶', 'dog', ['eyes', 'legs', 'fur']], ['🐱', 'cat', ['eyes', 'legs', 'fur']],
+          ['🐮', 'cow', ['eyes', 'legs', 'fur']], ['🐸', 'frog', ['eyes', 'legs', 'pond']],
+          ['🐔', 'chicken', ['eyes', 'legs', 'feathers']], ['🐟', 'fish', ['eyes', 'fins', 'pond']],
+          ['🦁', 'lion', ['eyes', 'legs', 'fur']], ['🐘', 'elephant', ['eyes', 'legs', 'trunk']]],
+      B: [['🍎', 'apple', ['eat', 'fruit', 'round']], ['🍌', 'banana', ['eat', 'fruit', 'sweet']],
+          ['🍕', 'pizza', ['eat', 'cheese', 'hot']], ['🥕', 'carrot', ['eat', 'veg', 'crunchy']],
+          ['🍪', 'cookie', ['eat', 'sweet', 'round']], ['🧀', 'cheese', ['eat', 'cheese']],
+          ['🍇', 'grapes', ['eat', 'fruit', 'round']], ['🥦', 'broccoli', ['eat', 'veg', 'green']]]
+    },
+    {
+      a: ['☁️', 'Sky', 'in the sky'], b: ['🌊', 'Sea', 'in the sea'],
+      A: [['🐦', 'bird', ['flies', 'wings']], ['✈️', 'airplane', ['flies', 'wings']],
+          ['🦋', 'butterfly', ['flies', 'wings']], ['🚁', 'helicopter', ['flies', 'spins']],
+          ['🐝', 'bee', ['flies', 'wings']], ['🎈', 'balloon', ['flies', 'floats up']],
+          ['🦉', 'owl', ['flies', 'wings']]],
+      B: [['🐟', 'fish', ['swims', 'wet', 'fins']], ['🐙', 'octopus', ['swims', 'wet']],
+          ['🐬', 'dolphin', ['swims', 'wet', 'fins']], ['🦀', 'crab', ['swims', 'wet', 'claws']],
+          ['🐳', 'whale', ['swims', 'wet', 'fins']], ['⛵', 'sailboat', ['floats', 'wet']],
+          ['🐢', 'turtle', ['swims', 'wet', 'shell']]]
+    },
+    {
+      a: ['🔥', 'Hot', 'hot'], b: ['❄️', 'Cold', 'cold'],
+      A: [['☀️', 'sun', ['warm', 'bright']], ['🔥', 'fire', ['warm', 'bright']],
+          ['☕', 'hot drink', ['warm', 'steam']], ['🍲', 'soup', ['warm', 'steam']],
+          ['🌶️', 'chilli', ['warm', 'spicy']], ['🌋', 'volcano', ['warm', 'bright']]],
+      B: [['🧊', 'ice', ['chilly', 'frozen']], ['🍦', 'ice cream', ['chilly', 'frozen']],
+          ['⛄', 'snowman', ['chilly', 'snow']], ['🐧', 'penguin', ['chilly', 'snow']],
+          ['❄️', 'snowflake', ['chilly', 'snow']], ['🥶', 'shivery face', ['chilly', 'frozen']]]
+    }
+  ];
+  const TEACH_COUNT = 4;
+  const TEST_COUNT = 4;
+
+  LP.initPage({ milestone: TEACH_COUNT + TEST_COUNT });
+
+  const face = document.getElementById('roboFace');
+  const bubbleText = document.getElementById('bubbleText');
+  const itemEl = document.getElementById('item');
+  const baskets = document.getElementById('baskets');
+  const basketA = document.getElementById('basketA');
+  const basketB = document.getElementById('basketB');
+  const thumbs = document.getElementById('thumbs');
+  const memoryEl = document.getElementById('memory');
+
+  let lessonNo = 0;
+  let lesson = null;
+  let queue = [];
+  let phase = 'teach';
+  let current = null;
+  let guess = null;
+  let memory = [];
+  let lastSay = '';
+
+  function robo(text, mood, force) {
+    bubbleText.textContent = text;
+    lastSay = text;
+    face.classList.remove('happy', 'oops', 'thinking');
+    if (mood) { void face.getBoundingClientRect(); face.classList.add(mood); }
+    LP.speak(text, force !== false);
+  }
+
+  function labelInfo(l) { return l === 'a' ? lesson.a : lesson.b; }
+
+  // nearest-neighbour by shared features, over whatever the child taught
+  function predict(item) {
+    const score = { a: 0, b: 0 };
+    memory.forEach(function (m) {
+      score[m.label] += m.item[2].filter(function (f) { return item[2].indexOf(f) !== -1; }).length;
+    });
+    if (score.a === score.b) return { label: Math.random() < 0.5 ? 'a' : 'b', sure: false };
+    return { label: score.a > score.b ? 'a' : 'b', sure: true };
+  }
+
+  function remember(item, label) {
+    memory.push({ item: item, label: label });
+    const chip = document.createElement('span');
+    chip.className = 'chip ' + label;
+    chip.textContent = item[0];
+    chip.title = item[1];
+    memoryEl.appendChild(chip);
+  }
+
+  function showItem(item) {
+    current = item;
+    itemEl.textContent = item[0];
+    itemEl.setAttribute('aria-label', item[1]);
+    itemEl.classList.remove('pop');
+    void itemEl.offsetWidth;
+    itemEl.classList.add('pop');
+  }
+
+  function startLesson(first) {
+    lesson = LESSONS[lessonNo % LESSONS.length];
+    memory = [];
+    memoryEl.querySelectorAll('.chip').forEach(function (c) { c.remove(); });
+    document.getElementById('icA').textContent = lesson.a[0];
+    document.getElementById('nameA').textContent = lesson.a[1];
+    document.getElementById('icB').textContent = lesson.b[0];
+    document.getElementById('nameB').textContent = lesson.b[1];
+    const a = LP.shuffled(lesson.A), b = LP.shuffled(lesson.B);
+    const teachA = a.slice(0, TEACH_COUNT / 2).map(function (i) { return [i, 'a']; });
+    const teachB = b.slice(0, TEACH_COUNT / 2).map(function (i) { return [i, 'b']; });
+    const testA = a.slice(TEACH_COUNT / 2, TEACH_COUNT / 2 + TEST_COUNT / 2).map(function (i) { return [i, 'a']; });
+    const testB = b.slice(TEACH_COUNT / 2, TEACH_COUNT / 2 + TEST_COUNT / 2).map(function (i) { return [i, 'b']; });
+    queue = LP.shuffled(teachA.concat(teachB)).concat(LP.shuffled(testA.concat(testB)));
+    phase = 'teach';
+    thumbs.classList.add('hidden');
+    baskets.classList.remove('locked');
+    nextTeach(true, first);
+  }
+
+  function nextTeach(intro, first) {
+    const [item] = queue.shift();
+    showItem(item);
+    const ask = 'Is the ' + item[1] + ' ' + lesson.a[2] + ', or ' + lesson.b[2] + '?';
+    const text = intro
+      ? (lessonNo === 0 ? 'Hi! I\'m Robo. Please teach me! ' : 'New lesson! Teach me again! ') + ask
+      : ask;
+    robo(text, null, !first);
+  }
+
+  function teach(label) {
+    if (phase !== 'teach') return;
+    remember(current, label);
+    LP.bumpCounter();
+    const info = labelInfo(label);
+    baskets.classList.add('locked');
+    robo('Thank you! The ' + current[1] + ' is ' + info[2] + '. I\'m learning!', 'happy');
+    setTimeout(function () {
+      baskets.classList.remove('locked');
+      if (memory.length < TEACH_COUNT) nextTeach(false);
+      else startTest();
+    }, 2300);
+  }
+
+  function startTest() {
+    phase = 'test';
+    baskets.classList.add('locked');
+    robo('Now let me guess, all by myself!', 'happy');
+    setTimeout(nextGuess, 2200);
+  }
+
+  function nextGuess() {
+    const [item] = queue.shift();
+    showItem(item);
+    thumbs.classList.add('hidden');
+    basketA.classList.remove('guess');
+    basketB.classList.remove('guess');
+    robo('Hmm… let me think…', 'thinking');
+    setTimeout(function () {
+      const p = predict(item);
+      guess = p.label;
+      (guess === 'a' ? basketA : basketB).classList.add('guess');
+      const info = labelInfo(guess);
+      robo((p.sure ? 'I think the ' : 'I\'m not sure… maybe the ') + item[1] + ' is ' + info[2] + '! Am I right?', null);
+      thumbs.classList.remove('hidden');
+    }, 1500);
+  }
+
+  function answer(isRight) {
+    if (phase !== 'test' || thumbs.classList.contains('hidden')) return;
+    thumbs.classList.add('hidden');
+    const finalLabel = isRight ? guess : (guess === 'a' ? 'b' : 'a');
+    remember(current, finalLabel);
+    LP.bumpCounter();
+    if (isRight) {
+      robo('Yay! I learned that from your examples!', 'happy');
+    } else {
+      robo('Oops! Thank you for fixing me. The ' + current[1] + ' is ' + labelInfo(finalLabel)[2] + '. Now I know!', 'oops');
+    }
+    setTimeout(function () {
+      basketA.classList.remove('guess');
+      basketB.classList.remove('guess');
+      if (queue.length) nextGuess();
+      else finishLesson();
+    }, 2800);
+  }
+
+  function finishLesson() {
+    phase = 'done';
+    setTimeout(function () {
+      robo('You taught me so much! Robots and computers learn from examples — just like you!', 'happy');
+      setTimeout(function () { lessonNo++; startLesson(false); }, 5200);
+    }, 2600);
+  }
+
+  basketA.addEventListener('click', function () { teach('a'); });
+  basketB.addEventListener('click', function () { teach('b'); });
+  document.getElementById('yesBtn').addEventListener('click', function () { answer(true); });
+  document.getElementById('noBtn').addEventListener('click', function () { answer(false); });
+  document.getElementById('bubble').addEventListener('click', function () { if (lastSay) LP.speak(lastSay, true); });
+
+  document.addEventListener('keydown', function (e) {
+    const k = LP.guardKey(e);
+    if (k === null) return;
+    if (phase === 'teach' && !baskets.classList.contains('locked')) {
+      if (k === '1' || k === 'ArrowLeft') teach('a');
+      if (k === '2' || k === 'ArrowRight') teach('b');
+    } else if (phase === 'test') {
+      if (k === 'y' || k === 'Y' || k === '1') answer(true);
+      if (k === 'n' || k === 'N' || k === '2') answer(false);
+    }
+  });
+
+  startLesson(true);
+})();
+</script>
+</body>
+</html>

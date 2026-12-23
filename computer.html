@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Meet the Computer 💻 · Prisha's Playground</title>
+<meta name="description" content="Screen, keyboard, mouse, speaker — learn the parts of a computer and what each one does. A free toddler game from Prisha's Playground.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎪</text></svg>">
+<script>
+(function () { 'use strict';
+  let t = localStorage.getItem('lp_theme');
+  if (!t && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+})();
+</script>
+<link rel="stylesheet" href="shared.css">
+<style>
+  html { --h: 210; --h2: 210; }
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // [emoji, name, what it does, question about what it does]
+  const PARTS = [
+    ['🖥️', 'screen', 'The screen shows us pictures and words.', 'Which one shows us pictures?'],
+    ['⌨️', 'keyboard', 'We press the keyboard to type letters.', 'Which one do we type letters on?'],
+    ['🖱️', 'mouse', 'We move the mouse to point and click.', 'Which one do we click with?'],
+    ['🔊', 'speaker', 'The speaker plays sounds and music.', 'Which one plays music?'],
+    ['🎧', 'headphones', 'Headphones let us listen quietly.', 'Which one do we wear on our ears?'],
+    ['🖨️', 'printer', 'The printer puts pictures on paper.', 'Which one prints on paper?'],
+    ['📷', 'camera', 'The camera takes photos.', 'Which one takes photos?'],
+    ['🎤', 'microphone', 'The microphone hears our voice.', 'Which one hears your voice?'],
+    ['💻', 'laptop', 'A laptop is a computer we can carry.', 'Which computer can we carry?']
+  ];
+
+  LP.initPage({ milestone: 5 });
+
+  // first visit every part by name, then ask what each one does
+  let order = LP.shuffled(PARTS);
+  LP.quiz({
+    next: function (n) {
+      if (n > 0 && n % PARTS.length === 0) order = LP.shuffled(PARTS);
+      const p = order[n % PARTS.length];
+      const byJob = n >= PARTS.length;
+      const decoys = LP.shuffled(PARTS.filter(function (q) { return q !== p; })).slice(0, 2);
+      const opts = LP.shuffled([p].concat(decoys)).map(function (q) {
+        return { emoji: q[0], label: q[1], correct: q === p };
+      });
+      return {
+        text: byJob ? p[3] : 'Find the ' + p[1].toUpperCase() + '!',
+        say: byJob ? p[3] : 'Find the ' + p[1] + '!',
+        options: opts,
+        yes: 'Yes! The ' + p[1] + '! ' + p[2],
+        delay: 3400,
+        no: function (o) { return 'That is the ' + o.label + '. ' + (byJob ? p[3] : 'Find the ' + p[1] + '!'); }
+      };
+    }
+  });
+})();
+</script>
+</body>
+</html>

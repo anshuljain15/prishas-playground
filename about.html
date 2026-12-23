@@ -24,6 +24,8 @@
     -webkit-overflow-scrolling: touch;
     -webkit-text-size-adjust: 100%;
   }
+  /* body must not be its own scroll box, or it swallows the mouse wheel */
+  body { overflow: visible; overscroll-behavior: auto; }
   .hero-emoji { font-size: clamp(3rem, 10vw, 4.5rem); text-align: center; }
 </style>
 </head>

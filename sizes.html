@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Big &amp; Small 🐘 · Prisha's Playground</title>
+<meta name="description" content="Tap the big one, tap the small one — a free toddler size-comparison game from Prisha's Playground.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎪</text></svg>">
+<script>
+(function () { 'use strict';
+  let t = localStorage.getItem('lp_theme');
+  if (!t && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+})();
+</script>
+<link rel="stylesheet" href="shared.css">
+<style>
+  html { --h: 200; --h2: 200; }
+  .q-card .em { transform-origin: center bottom; }
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const THINGS = [
+    ['🐘', 'elephant'], ['🐶', 'dog'], ['🍎', 'apple'], ['⚽', 'ball'], ['🚗', 'car'],
+    ['🌳', 'tree'], ['🐻', 'bear'], ['🏠', 'house'], ['🎈', 'balloon'], ['🐟', 'fish'],
+    ['🦒', 'giraffe'], ['🍦', 'ice cream'], ['🐢', 'turtle'], ['🚌', 'bus'], ['🌻', 'sunflower']
+  ];
+
+  LP.initPage({ milestone: 5 });
+
+  // first 6 rounds: two sizes; then three, asking for the biggest or smallest
+  LP.quiz({
+    next: function (n) {
+      const thing = LP.pick(THINGS);
+      const wantBig = Math.random() < 0.5;
+      const three = n >= 6;
+      const sizes = three ? [1, 0.62, 0.34] : [1, 0.4];
+      const opts = LP.shuffled(sizes).map(function (s) {
+        const isBig = s === 1;
+        const isSmall = s === sizes[sizes.length - 1];
+        return {
+          emoji: thing[0],
+          scale: s,
+          label: isBig ? 'big' : isSmall ? 'small' : 'middle-sized',
+          correct: wantBig ? isBig : isSmall
+        };
+      });
+      const word = wantBig ? (three ? 'biggest' : 'big') : (three ? 'smallest' : 'small');
+      return {
+        text: 'Tap the ' + word.toUpperCase() + ' ' + thing[1] + '!',
+        say: 'Tap the ' + word + ' ' + thing[1] + '!',
+        options: opts,
+        yes: 'Yes! That ' + thing[1] + ' is ' + word + '!',
+        no: function (o) { return 'That one is ' + o.label + '. Find the ' + word + ' one!'; }
+      };
+    }
+  });
+})();
+</script>
+</body>
+</html>

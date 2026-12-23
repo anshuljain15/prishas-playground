@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Count with Me 🍎 · Prisha's Playground</title>
+<meta name="description" content="Touch each one and count out loud, then find the number — a free toddler counting game from Prisha's Playground.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎪</text></svg>">
+<script>
+(function () { 'use strict';
+  let t = localStorage.getItem('lp_theme');
+  if (!t && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+})();
+</script>
+<link rel="stylesheet" href="shared.css">
+<style>
+  html { --h: 95; --h2: 95; }
+
+  #quiz { gap: clamp(16px, 4vh, 40px); }
+
+  #field {
+    display: flex; flex-wrap: wrap;
+    justify-content: center; align-items: center;
+    gap: clamp(10px, 2vw, 22px);
+    max-width: min(1000px, 96vw);
+    min-height: clamp(110px, 22vmin, 200px);
+  }
+
+  .thing {
+    position: relative;
+    width: clamp(78px, 15vmin, 150px);
+    aspect-ratio: 1;
+    border: none;
+    border-radius: 28px;
+    background: var(--card);
+    box-shadow: 0 7px 0 var(--edge);
+    font-size: clamp(46px, 9.5vmin, 96px);
+    line-height: 1;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+    animation: popin .35s cubic-bezier(.3,1.7,.6,1) backwards;
+  }
+  .thing.counted { background: #C9F2E2; box-shadow: 0 7px 0 #8FD9BD; }
+  html[data-theme="dark"] .thing.counted { background: #1F5C4A; box-shadow: 0 7px 0 #123A2E; }
+  .thing .num {
+    position: absolute; top: -12px; right: -10px;
+    width: clamp(36px, 6vmin, 52px); height: clamp(36px, 6vmin, 52px);
+    border-radius: 50%;
+    background: var(--orange);
+    box-shadow: 0 4px 0 var(--orange-edge);
+    color: #2B2350;
+    font-family: var(--font-display);
+    font-size: clamp(20px, 3.4vmin, 30px);
+    display: flex; align-items: center; justify-content: center;
+    animation: popin .3s cubic-bezier(.3,1.7,.6,1);
+  }
+  .thing.counted .em { animation: hopOnce .4s ease; }
+
+  @keyframes popin { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes hopOnce { 50% { transform: translateY(-18%); } }
+
+  .numcard { font-family: var(--font-display); color: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .thing, .thing .num, .thing.counted .em { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+
+<main id="quiz">
+  <button class="q-prompt chunky" id="prompt" type="button" aria-label="Hear it again">
+    <span class="q-say" id="sayIcon"></span><span class="q-text" id="promptText"></span>
+  </button>
+  <div id="field"></div>
+  <div class="q-choices hidden" id="choices"></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const THINGS = [
+    ['🍎', 'apple', 'apples'], ['🦆', 'duck', 'ducks'], ['⭐', 'star', 'stars'],
+    ['🚗', 'car', 'cars'], ['🐞', 'ladybug', 'ladybugs'], ['🧁', 'cupcake', 'cupcakes'],
+    ['🐟', 'fish', 'fish'], ['🎈', 'balloon', 'balloons'], ['🌸', 'flower', 'flowers'],
+    ['🐥', 'chick', 'chicks'], ['🍪', 'cookie', 'cookies'], ['🦋', 'butterfly', 'butterflies']
+  ];
+  const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+  LP.initPage({ milestone: 3 });
+
+  const promptText = document.getElementById('promptText');
+  const field = document.getElementById('field');
+  const choices = document.getElementById('choices');
+  document.getElementById('sayIcon').innerHTML = LP.icons.soundOn;
+
+  let round = 0;
+  let thing = null;
+  let total = 0;
+  let counted = 0;
+  let phase = 'count';
+  let lastSay = '';
+  let lastTotal = 0;
+
+  function say(text, force) { lastSay = text; LP.speak(text, force); }
+
+  function maxFor(r) { return r < 3 ? 3 : r < 8 ? 5 : 7; }
+
+  function newRound(first) {
+    phase = 'count';
+    thing = LP.pick(THINGS);
+    do { total = 1 + Math.floor(Math.random() * maxFor(round)); } while (total === lastTotal && maxFor(round) > 1);
+    lastTotal = total;
+    counted = 0;
+    field.textContent = '';
+    choices.classList.add('hidden');
+    choices.textContent = '';
+    for (let i = 0; i < total; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'thing';
+      b.style.animationDelay = (i * 70) + 'ms';
+      b.setAttribute('aria-label', thing[1]);
+      const em = document.createElement('span');
+      em.className = 'em';
+      em.textContent = thing[0];
+      b.appendChild(em);
+      b.addEventListener('pointerdown', function (e) { e.preventDefault(); countOne(b); });
+      field.appendChild(b);
+    }
+    promptText.textContent = 'Touch each ' + thing[1] + ' and count!';
+    if (first) LP.speak('Let\'s count the ' + thing[2] + '! Touch each one.');
+    else say('Let\'s count the ' + thing[2] + '! Touch each one.', true);
+  }
+
+  function countOne(b) {
+    if (phase !== 'count' || b.classList.contains('counted')) return;
+    counted++;
+    b.classList.add('counted');
+    const badge = document.createElement('span');
+    badge.className = 'num';
+    badge.textContent = counted;
+    b.appendChild(badge);
+    if (counted < total) {
+      say(WORDS[counted] + '!', true);
+    } else {
+      phase = 'pick';
+      say(WORDS[counted] + '! ' + WORDS[total] + ' ' + (total === 1 ? thing[1] : thing[2]) + '! Find the number ' + WORDS[total] + '.', true);
+      setTimeout(showChoices, 900);
+    }
+  }
+
+  function showChoices() {
+    promptText.textContent = 'How many ' + thing[2] + '?';
+    const nums = [total];
+    while (nums.length < 3) {
+      const n = Math.max(1, Math.min(9, total + LP.pick([-2, -1, 1, 2])));
+      if (nums.indexOf(n) === -1) nums.push(n);
+    }
+    LP.shuffled(nums).forEach(function (n) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'q-card';
+      b.setAttribute('aria-label', String(n));
+      const s = document.createElement('span');
+      s.className = 'em numcard';
+      s.textContent = n;
+      b.appendChild(s);
+      b.addEventListener('pointerdown', function (e) { e.preventDefault(); pick(b, n); });
+      choices.appendChild(b);
+    });
+    choices.classList.remove('hidden');
+  }
+
+  function pick(b, n) {
+    if (phase !== 'pick') return;
+    if (n === total) {
+      phase = 'done';
+      b.classList.add('right');
+      const r = b.getBoundingClientRect();
+      LP.burstAt(r.left + r.width / 2, r.top, [thing[0], '🎉', '⭐']);
+      say('Yes! ' + WORDS[total] + '!', true);
+      LP.bumpCounter();
+      round++;
+      setTimeout(function () { newRound(false); }, 2000);
+    } else {
+      b.classList.remove('wrong');
+      void b.offsetWidth;
+      b.classList.add('wrong');
+      say('That is ' + WORDS[n] + '. We counted ' + WORDS[total] + '. Find ' + WORDS[total] + '!', true);
+    }
+  }
+
+  document.getElementById('prompt').addEventListener('click', function () { if (lastSay) LP.speak(lastSay, true); });
+
+  document.addEventListener('keydown', function (e) {
+    const key = LP.guardKey(e);
+    if (key === null) return;
+    if (phase === 'count' && (key === ' ' || key === 'Enter')) {
+      const next = field.querySelector('.thing:not(.counted)');
+      if (next) countOne(next);
+    } else if (phase === 'pick' && key >= '1' && key <= '9') {
+      const n = Number.parseInt(key, 10);
+      const btn = Array.prototype.find.call(choices.children, function (c) { return c.textContent === String(n); });
+      if (btn) pick(btn, n);
+    }
+  });
+
+  newRound(true);
+})();
+</script>
+</body>
+</html>

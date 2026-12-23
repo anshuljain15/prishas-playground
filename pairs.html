@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>What Goes Together? 🧦 · Prisha's Playground</title>
+<meta name="description" content="Sock and shoe, lock and key, bee and flower — match everyday things that go together. A free toddler game from Prisha's Playground.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎪</text></svg>">
+<script>
+(function () { 'use strict';
+  let t = localStorage.getItem('lp_theme');
+  if (!t && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+})();
+</script>
+<link rel="stylesheet" href="shared.css">
+<style>
+  html { --h: 28; --h2: 28; }
+  .q-hero .slot:first-child { width: 1.7em; height: 1.7em; }
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const PAIRS = [
+    ['🧦', '👟', 'sock', 'shoe'],
+    ['🔒', '🔑', 'lock', 'key'],
+    ['🥣', '🥄', 'bowl', 'spoon'],
+    ['🌧️', '☂️', 'rain', 'umbrella'],
+    ['🐝', '🌻', 'bee', 'flower'],
+    ['🐶', '🦴', 'dog', 'bone'],
+    ['🐰', '🥕', 'bunny', 'carrot'],
+    ['🐒', '🍌', 'monkey', 'banana'],
+    ['🐄', '🥛', 'cow', 'milk'],
+    ['🐔', '🥚', 'hen', 'egg'],
+    ['✏️', '📄', 'pencil', 'paper'],
+    ['🖌️', '🎨', 'paintbrush', 'paint'],
+    ['⚽', '🥅', 'ball', 'goal'],
+    ['🍞', '🧈', 'bread', 'butter'],
+    ['🌙', '⭐', 'moon', 'stars'],
+    ['✉️', '📮', 'letter', 'mailbox'],
+    ['🪥', '🦷', 'toothbrush', 'teeth'],
+    ['🐟', '🌊', 'fish', 'water'],
+    ['❄️', '⛄', 'snow', 'snowman'],
+    ['🎂', '🕯️', 'cake', 'candles'],
+    ['🐦', '🪺', 'bird', 'nest'],
+    ['🐑', '🧶', 'sheep', 'wool'],
+    ['🍝', '🍴', 'spaghetti', 'fork']
+  ];
+
+  LP.initPage({ milestone: 5 });
+
+  let last = null;
+  LP.quiz({
+    next: function (n) {
+      let p;
+      do { p = LP.pick(PAIRS); } while (p === last);
+      last = p;
+      const decoys = LP.shuffled(PAIRS.filter(function (q) { return q !== p; })).slice(0, n >= 6 ? 3 : 2);
+      const opts = LP.shuffled([p].concat(decoys)).map(function (q) {
+        return { emoji: q[1], label: q[3], correct: q === p };
+      });
+      return {
+        text: 'What goes with the ' + p[2] + '?',
+        hero: [p[0], '?'],
+        heroLabel: p[2],
+        options: opts,
+        yes: 'Yes! ' + p[2] + ' and ' + p[3] + ' go together!',
+        delay: 2400,
+        no: function (o) { return 'A ' + o.label + '? Hmm. What goes with the ' + p[2] + '?'; }
+      };
+    }
+  });
+})();
+</script>
+</body>
+</html>

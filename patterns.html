@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>What Comes Next? 🔴 · Prisha's Playground</title>
+<meta name="description" content="Apple, banana, apple, banana… what comes next? Spot and finish patterns — an early computational-thinking game for toddlers from Prisha's Playground.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎪</text></svg>">
+<script>
+(function () { 'use strict';
+  let t = localStorage.getItem('lp_theme');
+  if (!t && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+})();
+</script>
+<link rel="stylesheet" href="shared.css">
+<style>
+  html { --h: 265; --h2: 265; }
+  .q-hero { max-width: 96vw; font-size: clamp(30px, min(8vw, 9vh), 84px); }
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const SETS = [
+    [['🍎', 'apple'], ['🍌', 'banana'], ['🍇', 'grapes'], ['🍓', 'strawberry']],
+    [['🐶', 'dog'], ['🐱', 'cat'], ['🐰', 'bunny'], ['🐸', 'frog']],
+    [['🔴', 'red circle'], ['🟦', 'blue square'], ['🔺', 'triangle'], ['⭐', 'star']],
+    [['🚗', 'car'], ['🚌', 'bus'], ['🚲', 'bike'], ['🚀', 'rocket']],
+    [['☀️', 'sun'], ['🌙', 'moon'], ['⭐', 'star'], ['☁️', 'cloud']]
+  ];
+
+  // index patterns, easiest first
+  const PATTERNS = [
+    { unit: [0, 1], show: 5 },        // A B A B A ?
+    { unit: [0, 0, 1], show: 5 },     // A A B A A ?
+    { unit: [0, 1, 1], show: 5 },     // A B B A B ?
+    { unit: [0, 1, 2], show: 5 }      // A B C A B ?
+  ];
+
+  LP.initPage({ milestone: 4 });
+
+  LP.quiz({
+    next: function (n) {
+      const level = Math.min(PATTERNS.length - 1, Math.floor(n / 4));
+      const pat = PATTERNS[n < 4 ? 0 : Math.floor(Math.random() * (level + 1))];
+      const items = LP.shuffled(LP.pick(SETS));
+      const seq = [];
+      for (let i = 0; i <= pat.show; i++) seq.push(items[pat.unit[i % pat.unit.length]]);
+      const answer = seq.pop();
+      const used = pat.unit.reduce(function (m, u) { return Math.max(m, u); }, 0);
+      // decoys: the other pattern items plus one item not in the pattern
+      const pool = items.slice(0, used + 2).filter(function (it) { return it !== answer; });
+      const opts = LP.shuffled([answer].concat(pool.slice(0, 2))).map(function (it) {
+        return { emoji: it[0], label: it[1], correct: it === answer };
+      });
+      const spoken = seq.map(function (it) { return it[1]; }).join(', ');
+      return {
+        text: 'What comes next?',
+        say: spoken + '... What comes next?',
+        hero: seq.map(function (it) { return it[0]; }).concat(['?']),
+        heroLabel: spoken,
+        options: opts,
+        yes: 'Yes! ' + answer[1] + '! ' + (n % 3 === 2 ? 'Computers love patterns too!' : 'You found the pattern!'),
+        delay: 2600,
+        no: function () { return 'Let\'s look again. ' + spoken + '... what comes next?'; }
+      };
+    }
+  });
+})();
+</script>
+</body>
+</html>

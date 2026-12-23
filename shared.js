@@ -29,7 +29,76 @@ const LP = (function () {
   const SPEAK_THROTTLE_MS = 500;
 
   let fxLayer = null;
-  let counterEl = null;
+  let starEls = null;
+  let hueShift = true;
+
+  const HOLD_MS = 1200;
+
+  const STAR_POINTS = '12 2.5 14.9 8.6 21.5 9.3 16.6 13.8 18 20.3 12 17 6 20.3 7.4 13.8 2.5 9.3 9.1 8.6';
+  const STROKE = ' fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"';
+
+  const icons = {
+    home: '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"' + STROKE +
+      '><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"' + STROKE +
+      '><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"' + STROKE +
+      '><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>',
+    soundOn: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"' + STROKE +
+      '><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    soundOff: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"' + STROKE +
+      '><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>',
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="' + STAR_POINTS + '"/></svg>'
+  };
+
+  function isDark() { return document.documentElement.dataset.theme === 'dark'; }
+
+  function toggleTheme() {
+    const dark = isDark();
+    if (dark) delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = 'dark';
+    localStorage.setItem('lp_theme', dark ? 'light' : 'dark');
+    return !dark;
+  }
+
+  // onDone fires after holdMs of continuous press; ringEl gets .holding meanwhile so CSS can animate the fill
+  function holdToActivate(target, ringEl, holdMs, onDone, onShortTap) {
+    let timer = null;
+    let startedAt = 0;
+    ringEl.style.setProperty('--hold-ms', holdMs + 'ms');
+
+    function cancel() {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = null;
+      ringEl.classList.remove('holding');
+      if (onShortTap && Date.now() - startedAt < holdMs) onShortTap();
+    }
+
+    target.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button > 0) return;
+      e.preventDefault();
+      if (timer) return;
+      startedAt = Date.now();
+      ringEl.classList.add('holding');
+      timer = setTimeout(function () {
+        timer = null;
+        onDone();
+      }, holdMs);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) {
+      target.addEventListener(ev, cancel);
+    });
+    target.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    // keyboard activation (Enter/Space on a focused button) is a deliberate adult action
+    target.addEventListener('click', function (e) { if (e.detail === 0) onDone(); });
+  }
+
+  function gameTitle(opts) {
+    if (opts.title) return opts.title;
+    return document.title.split(' · ')[0]
+      .replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').trim();
+  }
 
   function rand(min, max) { return Math.random() * (max - min) + min; }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -65,30 +134,37 @@ const LP = (function () {
   function initPage(opts) {
     opts = opts || {};
     milestoneEvery = opts.milestone || 25;
-    const counterEmoji = opts.counterEmoji || '🎯';
+    hueShift = opts.hueShift !== false;
 
     const bar = document.createElement('header');
     bar.id = 'topBar';
     bar.innerHTML =
-      '<a id="homeBtn" href="index.html" aria-label="Back to game menu">🏠</a>' +
-      '<span id="playerName">⭐ ' + escapeHtml(playerName) + '</span>' +
-      (opts.showCounter === false ? '<span></span>'
-        : '<span id="counter">' + counterEmoji + ' 0</span>') +
-      '<button id="themeBtn" type="button" aria-label="Day or night mode">🌙</button>' +
-      '<button id="soundBtn" type="button" aria-label="Sound on or off">🔊</button>';
+      '<div class="tb-left">' +
+        '<div class="hold-ring" id="homeHold">' +
+          '<svg class="ring" viewBox="0 0 88 88" aria-hidden="true">' +
+            '<circle class="ring-track" cx="44" cy="44" r="40"/>' +
+            '<circle class="ring-fill" cx="44" cy="44" r="40"/></svg>' +
+          '<button id="homeBtn" class="chunky round" type="button" aria-label="Hold to go home">' + icons.home + '</button>' +
+        '</div>' +
+        '<span class="tb-label">Hold to go home</span>' +
+      '</div>' +
+      '<span class="tb-title">' + escapeHtml(gameTitle(opts)) + '</span>' +
+      '<div class="tb-right">' +
+        (opts.showCounter === false ? ''
+          : '<div id="starMeter" role="img" aria-label="0 of 5 stars">' + icons.star.repeat(5) + '</div>') +
+        '<button id="themeBtn" class="chunky round" type="button" aria-label="Day or night mode"></button>' +
+        '<button id="soundBtn" class="chunky round" type="button" aria-label="Sound on or off"></button>' +
+      '</div>';
     document.body.prepend(bar);
 
+    holdToActivate(document.getElementById('homeBtn'), document.getElementById('homeHold'),
+      HOLD_MS, function () { location.href = 'index.html'; });
+
     const themeBtn = document.getElementById('themeBtn');
-    function paintThemeBtn() {
-      themeBtn.textContent =
-        document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙';
-    }
+    function paintThemeBtn() { themeBtn.innerHTML = isDark() ? icons.sun : icons.moon; }
     paintThemeBtn();
     themeBtn.addEventListener('click', function () {
-      const dark = document.documentElement.dataset.theme === 'dark';
-      if (dark) delete document.documentElement.dataset.theme;
-      else document.documentElement.dataset.theme = 'dark';
-      localStorage.setItem('lp_theme', dark ? 'light' : 'dark');
+      toggleTheme();
       paintThemeBtn();
       themeBtn.blur();
     });
@@ -99,16 +175,33 @@ const LP = (function () {
 
     showCriosNotice();
 
-    counterEl = document.getElementById('counter');
+    const starsEl = document.getElementById('starMeter');
+    starEls = starsEl ? Array.from(starsEl.children) : null;
+
     const soundBtn = document.getElementById('soundBtn');
-    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    function paintSoundBtn() { soundBtn.innerHTML = soundOn ? icons.soundOn : icons.soundOff; }
+    paintSoundBtn();
     soundBtn.addEventListener('click', function () {
       soundOn = !soundOn;
       localStorage.setItem('lp_sound', soundOn ? 'on' : 'off');
       if (!soundOn && 'speechSynthesis' in globalThis) speechSynthesis.cancel();
-      soundBtn.textContent = soundOn ? '🔊' : '🔇';
+      paintSoundBtn();
       soundBtn.blur();
     });
+  }
+
+  function paintStars(filled) {
+    if (!starEls) return;
+    starEls.forEach(function (s, i) {
+      const on = i < filled;
+      if (on && !s.classList.contains('on')) {
+        s.classList.remove('pop');
+        void s.getBoundingClientRect();
+        s.classList.add('pop');
+      }
+      s.classList.toggle('on', on);
+    });
+    starEls[0].parentNode.setAttribute('aria-label', filled + ' of 5 stars');
   }
 
   /* ---------- Debug overlay: add ?debug=1 to any game URL to see it ---------- */
@@ -270,15 +363,19 @@ const LP = (function () {
   /* ---------- Counter + celebration ---------- */
   function bumpCounter() {
     count++;
-    if (counterEl) {
-      counterEl.textContent = counterEl.textContent.split(' ')[0] + ' ' + count;
-      counterEl.classList.add('bump');
-      setTimeout(function () { counterEl.classList.remove('bump'); }, 120);
+    const step = count % milestoneEvery;
+    paintStars(step === 0 ? 5 : Math.floor(step * 5 / milestoneEvery));
+    if (hueShift) {
+      hue = (hue + 14) % 360;
+      document.body.style.setProperty('--h', hue);
+      document.body.style.setProperty('--h2', (hue + 40) % 360);
     }
-    hue = (hue + 14) % 360;
-    document.body.style.setProperty('--h', hue);
-    document.body.style.setProperty('--h2', (hue + 80) % 360);
-    if (count % milestoneEvery === 0) celebrate();
+    if (step === 0) {
+      celebrate();
+      setTimeout(function () {
+        if (count % milestoneEvery === 0) paintStars(0);
+      }, 1600);
+    }
     return count;
   }
 
@@ -294,6 +391,110 @@ const LP = (function () {
     speak(praise.replace(/[^\w\s,!']/g, ''), true);
   }
 
+  /* ---------- Listen-and-pick rounds ---------- */
+  // opts.next(roundNo) returns { text, say, hero?, heroLabel?, options:[{emoji, label, correct, cls?, scale?}],
+  //   yes?, no?(option), delay? }; correct picks bump the stars and load the next round.
+  function quiz(opts) {
+    const wrap = document.createElement('main');
+    wrap.id = 'quiz';
+    wrap.innerHTML =
+      '<button class="q-prompt chunky" type="button" aria-label="Hear it again">' +
+        '<span class="q-say">' + icons.soundOn + '</span><span class="q-text"></span></button>' +
+      '<div class="q-hero"></div>' +
+      '<div class="q-choices"></div>';
+    document.body.appendChild(wrap);
+
+    const promptBtn = wrap.querySelector('.q-prompt');
+    const textEl = wrap.querySelector('.q-text');
+    const heroEl = wrap.querySelector('.q-hero');
+    const choicesEl = wrap.querySelector('.q-choices');
+    let round = null;
+    let roundNo = 0;
+    let locked = false;
+
+    function emojiSpan(ch, cls) {
+      const s = document.createElement('span');
+      s.className = 'em' + (cls ? ' ' + cls : '');
+      s.textContent = ch;
+      return s;
+    }
+
+    function render(announce) {
+      locked = false;
+      round = opts.next(roundNo);
+      textEl.textContent = round.text;
+
+      heroEl.textContent = '';
+      heroEl.classList.toggle('hidden', !round.hero);
+      if (round.heroLabel) heroEl.setAttribute('aria-label', round.heroLabel);
+      (round.hero || []).forEach(function (h) {
+        const slot = document.createElement('span');
+        slot.className = 'slot' + (h === '?' ? ' empty' : '');
+        slot.textContent = h === '?' ? '?' : h;
+        heroEl.appendChild(slot);
+      });
+
+      choicesEl.textContent = '';
+      choicesEl.classList.toggle('many', round.options.length > 3);
+      round.options.forEach(function (o) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'q-card';
+        btn.setAttribute('aria-label', o.label);
+        const em = emojiSpan(o.emoji, o.cls);
+        if (o.scale) em.style.fontSize = o.scale + 'em';
+        btn.appendChild(em);
+        btn.addEventListener('pointerdown', function (e) { e.preventDefault(); choose(btn, o); });
+        choicesEl.appendChild(btn);
+      });
+
+      if (announce !== false) speak(round.say || round.text, true);
+    }
+
+    function choose(btn, o) {
+      if (locked) return;
+      if (o.correct) {
+        locked = true;
+        btn.classList.add('right');
+        Array.prototype.forEach.call(choicesEl.children, function (b) { if (b !== btn) b.classList.add('dim'); });
+        const r = btn.getBoundingClientRect();
+        burstAt(r.left + r.width / 2, r.top + r.height / 3, ['🎉', '⭐', '✨']);
+        speak(round.yes || ('Yes! ' + o.label + '!'), true);
+        bumpCounter();
+        roundNo++;
+        setTimeout(render, round.delay || 1700);
+      } else {
+        btn.classList.remove('wrong');
+        void btn.offsetWidth;
+        btn.classList.add('wrong');
+        speak(round.no ? round.no(o) : ('That is ' + o.label + '. Try again!'), true);
+      }
+    }
+
+    promptBtn.addEventListener('click', function () { speak(round.say || round.text, true); });
+
+    document.addEventListener('keydown', function (e) {
+      const key = guardKey(e);
+      if (key === null) return;
+      const n = Number.parseInt(key, 10);
+      if (n >= 1 && n <= choicesEl.children.length) choose(choicesEl.children[n - 1], round.options[n - 1]);
+      else if (key === ' ' || key === 'Enter') speak(round.say || round.text, true);
+    });
+
+    render(false);
+    // greeting/first prompt waits for the first tap (iOS speech rule), so queue it
+    speak(round.say || round.text);
+  }
+
+  function shuffled(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
   /* ---------- Keyboard guard (mash-proofing) ---------- */
   function guardKey(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return null;
@@ -306,6 +507,12 @@ const LP = (function () {
   }
 
   return {
+    icons: icons,
+    isDark: isDark,
+    toggleTheme: toggleTheme,
+    holdToActivate: holdToActivate,
+    quiz: quiz,
+    shuffled: shuffled,
     playerName: playerName,
     PARTY: PARTY,
     rand: rand,

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Feelings 😊 · Prisha's Playground</title>
+<meta name="description" content="Happy, sad, angry, scared — name feelings and learn what helps. A free toddler feelings game from Prisha's Playground.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎪</text></svg>">
+<script>
+(function () { 'use strict';
+  let t = localStorage.getItem('lp_theme');
+  if (!t && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+})();
+</script>
+<link rel="stylesheet" href="shared.css">
+<style>
+  html { --h: 330; --h2: 330; }
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // [face, word, what helps / why it's okay]
+  const FEELINGS = {
+    happy:     ['😀', 'happy', 'Happy feels good! Let\'s smile big!'],
+    sad:       ['😢', 'sad', 'It\'s okay to feel sad. A big hug helps.'],
+    angry:     ['😠', 'angry', 'When we feel angry, we take a big slow breath.'],
+    scared:    ['😨', 'scared', 'When we feel scared, we hold a grown-up\'s hand.'],
+    surprised: ['😲', 'surprised', 'Wow! Surprises make our eyes go big!'],
+    sleepy:    ['😴', 'sleepy', 'Sleepy means it\'s time to rest.']
+  };
+  const KEYS = Object.keys(FEELINGS);
+
+  // [situation emoji, words, feeling]
+  const STORIES = [
+    ['🍦', 'Your ice cream fell down.', 'sad'],
+    ['🎂', 'It is your birthday party!', 'happy'],
+    ['🐕', 'A big dog barks very loudly.', 'scared'],
+    ['🧸', 'Someone grabbed your toy.', 'angry'],
+    ['🎁', 'A present pops open!', 'surprised'],
+    ['🌙', 'It is very late at night.', 'sleepy'],
+    ['🤗', 'Grandma gives you a big hug!', 'happy'],
+    ['🎈', 'Your balloon flew away.', 'sad'],
+    ['⛈️', 'Thunder goes BOOM!', 'scared'],
+    ['🧱', 'Your tall tower got knocked down.', 'angry'],
+    ['🛝', 'You are playing at the park!', 'happy']
+  ];
+
+  function choicesFor(targetKey) {
+    const others = LP.shuffled(KEYS.filter(function (k) { return k !== targetKey; })).slice(0, 2);
+    return LP.shuffled([targetKey].concat(others)).map(function (k) {
+      return { emoji: FEELINGS[k][0], label: FEELINGS[k][1], correct: k === targetKey };
+    });
+  }
+
+  LP.initPage({ milestone: 5 });
+
+  LP.quiz({
+    next: function (n) {
+      // alternate: name the face, then "how would you feel?"
+      if (n % 2 === 0) {
+        const k = LP.pick(KEYS);
+        const f = FEELINGS[k];
+        return {
+          text: 'Who feels ' + f[1].toUpperCase() + '?',
+          say: 'Who feels ' + f[1] + '?',
+          options: choicesFor(k),
+          yes: 'Yes! ' + f[1] + '! ' + f[2],
+          delay: 3600,
+          no: function (o) { return 'That face is ' + o.label + '. Who feels ' + f[1] + '?'; }
+        };
+      }
+      const s = LP.pick(STORIES);
+      const f = FEELINGS[s[2]];
+      return {
+        text: s[1] + ' How do you feel?',
+        say: s[1] + ' How would you feel?',
+        hero: [s[0]],
+        heroLabel: s[1],
+        options: choicesFor(s[2]),
+        yes: 'Yes, you might feel ' + f[1] + '. ' + f[2],
+        delay: 4200,
+        no: function (o) { return 'Hmm, ' + o.label + '? ' + s[1] + ' Would you feel ' + f[1] + '?'; }
+      };
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -24,6 +24,8 @@
     -webkit-overflow-scrolling: touch;
     -webkit-text-size-adjust: 100%;
   }
+  /* body must not be its own scroll box, or it swallows the mouse wheel */
+  body { overflow: visible; overscroll-behavior: auto; }
   .hero-emoji { font-size: clamp(3rem, 10vw, 4.5rem); text-align: center; }
 
   table {
@@ -77,29 +79,44 @@
     <h2>🎓 What each game practices</h2>
     <table>
       <tr><th>Game</th><th>Skills</th></tr>
-      <tr><td>🔤 Letter Pops</td><td>Letter recognition (uppercase &amp; lowercase), first words, cause &amp; effect</td></tr>
+      <tr><th colspan="2">Words &amp; Feelings</th></tr>
+      <tr><td>🔤 Letter Pops</td><td>Letter recognition (uppercase &amp; lowercase), first words, numbers 0–9</td></tr>
+      <tr><td>🦁 Animal Parade</td><td>Animal names and sounds, gentle tapping</td></tr>
+      <tr><td>🏃 Action Words</td><td>Verbs (run, clap, swim, sleep…), listening, then getting up and doing the action</td></tr>
+      <tr><td>😊 Feelings</td><td>Naming emotions, recognising them in everyday situations, simple ways to cope</td></tr>
+      <tr><th colspan="2">Numbers &amp; Shapes</th></tr>
+      <tr><td>🍎 Count with Me</td><td>Touch-and-count (one-to-one correspondence), "how many?", numerals 1–7</td></tr>
+      <tr><td>🔺 Shape Tap</td><td>Circle, square, triangle and more; listening &amp; matching</td></tr>
+      <tr><td>🐘 Big &amp; Small</td><td>Comparing sizes: big/small, then biggest/smallest of three</td></tr>
       <tr><td>🎈 Balloon Pop</td><td>Colors, counting, hand–eye coordination</td></tr>
-      <tr><td>🎹 Musical Keys</td><td>Sound exploration, rhythm, cause &amp; effect (every note is a "right" note)</td></tr>
-      <tr><td>🎨 Finger Paint</td><td>Fine motor control, creativity, color names</td></tr>
-      <tr><td>🦁 Animal Parade</td><td>Animal names and sounds, first letters, gentle tapping</td></tr>
-      <tr><td>🎆 Fireworks Night</td><td>Colors, cause &amp; effect, visual tracking</td></tr>
-      <tr><td>👾 Feed the Monster</td><td>Food names, cause &amp; effect, nurturing play</td></tr>
-      <tr><td>🫧 Bubble Peekaboo</td><td>Object permanence, first words, anticipation &amp; surprise</td></tr>
-      <tr><td>🔺 Shape Tap</td><td>Shapes, listening &amp; matching (best for 3–4y)</td></tr>
-      <tr><td>🐶 Puppy Maze</td><td>Directions, planning &amp; problem-solving (best for 3–4y)</td></tr>
-      <tr><td>🧺 Catch the Treats</td><td>Eye–hand coordination, tracking &amp; counting</td></tr>
-      <tr><td>🪥 My Morning Routine</td><td>Good habits, daily sequence &amp; independence</td></tr>
-      <tr><td>🃏 Memory Match</td><td>Memory, concentration &amp; animal names (best for 3–4y)</td></tr>
-      <tr><td>🥸 Build-a-Face</td><td>Creativity, fine motor &amp; body-part words</td></tr>
+      <tr><th colspan="2">Explore &amp; Create</th></tr>
+      <tr><td>🧦 What Goes Together?</td><td>Everyday associations (sock &amp; shoe, lock &amp; key, cow &amp; milk), vocabulary</td></tr>
       <tr><td>🧩 Sorting Bins</td><td>Categorization, decision-making &amp; dragging</td></tr>
+      <tr><td>🃏 Memory Match</td><td>Memory, concentration &amp; animal names</td></tr>
+      <tr><td>🎹 Musical Keys</td><td>Sound exploration, rhythm, cause &amp; effect</td></tr>
+      <tr><td>🎨 Finger Paint</td><td>Fine motor control, creativity, color names</td></tr>
+      <tr><th colspan="2">Little Coders: computers &amp; AI</th></tr>
+      <tr><td>💻 Meet the Computer</td><td>Names and jobs of computer parts: screen, keyboard, mouse, speaker, camera…</td></tr>
+      <tr><td>🤖 Robot Steps</td><td>First programming: plan a sequence of arrow steps, press GO, spot and fix mistakes ("debugging")</td></tr>
+      <tr><td>🔴 What Comes Next?</td><td>Patterns (AB, AAB, ABB, ABC), the foundation of both maths and computational thinking</td></tr>
+      <tr><td>🧠 Teach the Robot</td><td>How AI learns: your child sorts examples, then Robo guesses new things using only what it was taught, and learns from corrections</td></tr>
     </table>
+
+    <h2>🤖 About the computer &amp; AI games</h2>
+    <p>Preschool computer science is mostly about <b>ways of thinking</b>, not screens: putting steps in order, spotting patterns, and sorting things into groups. The Little Coders games turn those into play.</p>
+    <ul>
+      <li><b>Teach the Robot is a real (tiny) learning machine.</b> Robo compares each new picture with the examples your child gave it, a simple "nearest neighbour" method. If your child teaches it that a dog is food, Robo will confidently get things wrong, then improve when corrected. That's the most important idea in AI: <i>computers learn from the examples we give them</i>.</li>
+      <li>Nothing is sent anywhere: Robo's "brain" lives only in the open page and is forgotten when you leave.</li>
+      <li>Try saying it out loud together: "Robo learns from examples, just like you learn from trying things."</li>
+    </ul>
 
     <h2>💡 Tips for a good session</h2>
     <ul>
       <li>Press <b>F11</b> (fullscreen) so little fingers can't wander into browser tabs. Press it again to exit.</li>
       <li>System shortcuts (like closing the window) can't be blocked by any website — staying nearby is part of the fun anyway.</li>
       <li>Short sessions work best for toddlers — 5–10 minutes of play, ideally together with you naming what appears.</li>
-      <li>Works on laptops and desktops with a keyboard; Balloon Pop, Finger Paint and Animal Parade also play great on touchscreens.</li>
+      <li>Every game works with touch on phones and tablets, and with a keyboard or mouse on laptops. Letter Pops shows an A–Z strip so no keyboard is needed.</li>
+      <li>Best ages: Letter Pops, Animal Parade, Balloon Pop and Finger Paint from about 2. The Little Coders games and Count with Me suit 3–4 year olds, ideally with you sitting alongside.</li>
     </ul>
 
     <h2>✉️ Questions?</h2>
